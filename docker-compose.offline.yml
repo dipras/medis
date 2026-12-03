@@ -1,0 +1,16 @@
+{
+  "services": {
+    "api": {
+      "build": {
+        "context": ".",
+        "dockerfile": "Dockerfile.offline"
+      }
+    },
+    "web": {
+      "build": {
+        "context": ".",
+        "dockerfile": "apps/web/Dockerfile.offline"
+      }
+    }
+  }
+}

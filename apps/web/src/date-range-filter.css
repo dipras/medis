@@ -1,0 +1,172 @@
+.date-range-filter {
+  margin: 0 24px 20px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--page);
+}
+.date-range-filter:first-child {
+  margin-top: 24px;
+}
+.date-range-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.date-range-heading {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+}
+.date-range-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  background: var(--soft);
+  border-radius: 10px;
+  color: var(--brand);
+  flex-shrink: 0;
+}
+.date-range-heading h3 {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.date-range-heading p {
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.date-range-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.date-range-controls .field {
+  margin: 0;
+  min-width: 220px;
+  font-size: 12px;
+  gap: 6px;
+}
+.date-range-controls select {
+  background: var(--surface);
+}
+.date-range-clear {
+  background: transparent;
+  color: var(--muted);
+  border-color: transparent;
+  font-size: 13px;
+}
+.date-range-custom {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+.date-range-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+.date-range-fields .field {
+  margin: 0;
+  font-size: 13px;
+}
+.date-range-fields input {
+  min-height: 46px;
+  background: var(--surface);
+}
+.date-range-fields > button {
+  min-height: 46px;
+  white-space: nowrap;
+}
+.date-range-separator {
+  align-self: end;
+  display: grid;
+  place-items: center;
+  height: 46px;
+  color: var(--muted);
+}
+.date-range-hint,
+.date-range-error {
+  margin-top: 12px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.date-range-hint {
+  color: var(--muted);
+}
+.date-range-error {
+  color: #a1342e;
+  font-weight: 600;
+}
+.date-range-fields input[aria-invalid="true"] {
+  border-color: #a1342e;
+}
+.audit-filter-fields {
+  padding: 0 24px 20px;
+}
+@media (max-width: 1000px) {
+  .date-range-top {
+    align-items: flex-start;
+  }
+  .date-range-controls {
+    width: 100%;
+  }
+  .date-range-controls .field {
+    flex: 1;
+  }
+  .date-range-fields {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+  .date-range-separator {
+    display: none;
+  }
+  .date-range-fields > button {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+}
+@media (max-width: 700px) {
+  .date-range-filter,
+  .date-range-filter:first-child {
+    margin: 0 16px 20px;
+    padding: 16px;
+  }
+  .date-range-filter:first-child {
+    margin-top: 20px;
+  }
+  .date-range-heading {
+    align-items: flex-start;
+  }
+  .date-range-controls {
+    gap: 8px;
+  }
+  .date-range-controls .field {
+    min-width: 0;
+    flex-basis: 100%;
+  }
+  .date-range-clear {
+    padding-left: 0;
+  }
+  .date-range-fields {
+    grid-template-columns: 1fr;
+  }
+  .date-range-fields > button {
+    width: 100%;
+  }
+  .date-range-custom {
+    margin-top: 16px;
+    padding-top: 16px;
+  }
+  .audit-filter-fields {
+    padding: 0 16px 20px;
+  }
+}

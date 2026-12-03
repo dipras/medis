@@ -1,0 +1,32 @@
+node_modules/
+dist/
+.env*
+!.env.example
+private/
+artifacts/
+playwright-report/
+test-results/
+.build-cache/
+
+# Local credentials, database copies, and runtime files
+.aws/
+.codex/
+.agents/
+*.log
+*.tsbuildinfo
+*.pem
+*.key
+*.p12
+*.pfx
+*.dump
+*.sql.gz
+*.backup
+*.sqlite*
+*.db
+
+# Editor and operating system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini

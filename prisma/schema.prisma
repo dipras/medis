@@ -1,0 +1,379 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+}
+model Organization {
+  id String @id @default(uuid())
+  name String
+  kind String
+  demo Boolean @default(false)
+  users User[]
+  records ExaminationRecord[] @relation("Recorder")
+  performed TestResult[]
+  practitioners Practitioner[]
+  aiGuidelines AiGuideline[]
+}
+model Practitioner {
+  id String @id @default(uuid())
+  name String
+  profession String
+  organizationId String
+  organization Organization @relation(fields:[organizationId],references:[id])
+  @@index([organizationId])
+}
+model User {
+  id String @id @default(uuid())
+  username String @unique
+  name String
+  passwordHash String
+  role String @default("admin")
+  organizationId String
+  organization Organization @relation(fields:[organizationId],references:[id])
+  categories String[]
+  active Boolean @default(true)
+  sessions Session[]
+  assignments ExaminationRecord[] @relation("Assigned")
+  reviews ExaminationRecord[] @relation("Reviewer")
+  workNotifications WorkNotification[]
+  @@index([organizationId])
+}
+model Session {
+  id String @id
+  userId String
+  user User @relation(fields:[userId],references:[id])
+  csrf String
+  expiresAt DateTime
+  @@index([userId])
+  @@index([expiresAt])
+}
+model LoginAttempt {
+  key String @id
+  count Int @default(0)
+  blockedUntil DateTime?
+  updatedAt DateTime @updatedAt
+  windowStartedAt DateTime @default(now())
+}
+model Patient {
+  id String @id @default(uuid())
+  number String @unique @default(dbgenerated("('RM-'::text || lpad((nextval('patient_number_seq'::regclass))::text, 8, '0'::text))"))
+  name String
+  identity String?
+  birthDate DateTime @db.Date
+  sex String
+  address String?
+  contact String?
+  guardian String?
+  organizationId String
+  revision Int @default(0)
+  demo Boolean @default(false)
+  createdAt DateTime @default(now())
+  records ExaminationRecord[]
+  @@index([organizationId,name])
+  @@index([identity])
+}
+model ExaminationRecord {
+  id String @id @default(uuid())
+  number String @unique @default(dbgenerated("('EX-'::text || lpad((nextval('examination_number_seq'::regclass))::text, 8, '0'::text))"))
+  patientId String
+  patient Patient @relation(fields:[patientId],references:[id])
+  organizationId String
+  organization Organization @relation("Recorder",fields:[organizationId],references:[id])
+  assignedToId String
+  assignedTo User @relation("Assigned",fields:[assignedToId],references:[id])
+  reviewerId String?
+  reviewer User? @relation("Reviewer",fields:[reviewerId],references:[id])
+  examinedAt DateTime
+  createdAt DateTime @default(now())
+  finalizedAt DateTime?
+  status String @default("draft")
+  revision Int @default(0)
+  amendmentReason String?
+  amendmentAuthor String?
+  referral Json
+  clinicalInfo String?
+  referenceContext String?
+  results TestResult[]
+  specimens Specimen[]
+  interpretations ClinicalNote[]
+  reports ReportVersion[]
+  attachments Attachment[]
+  workNotifications WorkNotification[]
+  @@index([patientId,examinedAt])
+  @@index([organizationId,status,examinedAt])
+  @@index([assignedToId])
+  @@index([reviewerId,status])
+}
+model WorkNotification {
+  id String @id @default(uuid())
+  userId String
+  user User @relation(fields:[userId],references:[id])
+  organizationId String
+  recordId String
+  record ExaminationRecord @relation(fields:[recordId],references:[id])
+  kind String
+  eventKey String
+  createdAt DateTime @default(now())
+  readAt DateTime?
+  @@unique([eventKey,userId])
+  @@index([userId,readAt,createdAt])
+  @@index([recordId])
+}
+model Category {
+  id String @id @default(uuid())
+  code String @unique
+  nameKey String? @unique
+  codeKey String? @unique
+  deletedAt DateTime?
+  name String
+  group String
+  active Boolean @default(true)
+  demo Boolean @default(true)
+  tests TestDefinition[]
+}
+model ResultTemplate {
+  id String @id @default(uuid())
+  code String @unique
+  nameKey String? @unique
+  codeKey String? @unique
+  deletedAt DateTime?
+  name String
+  version Int @default(1)
+  fields Json
+  active Boolean @default(true)
+  demo Boolean @default(true)
+}
+model TestDefinition {
+  id String @id @default(uuid())
+  code String @unique
+  nameKey String? @unique
+  codeKey String? @unique
+  deletedAt DateTime?
+  name String
+  categoryId String
+  category Category @relation(fields:[categoryId],references:[id])
+  version Int @default(1)
+  templateId String?
+  parameters Json
+  allowedSpecimens String[]
+  method String?
+  instrument String?
+  externalCode String?
+  active Boolean @default(true)
+  demo Boolean @default(true)
+  versions CatalogVersion[]
+  results TestResult[]
+  panels PanelTest[]
+  @@index([categoryId])
+}
+model CatalogVersion {
+  id String @id @default(uuid())
+  testId String
+  test TestDefinition @relation(fields:[testId],references:[id])
+  version Int
+  snapshot Json
+  createdAt DateTime @default(now())
+  @@unique([testId,version])
+}
+model PanelDefinition {
+  version Int @default(1)
+  versions PanelVersion[]
+  id String @id @default(uuid())
+  code String @unique
+  nameKey String? @unique
+  codeKey String? @unique
+  deletedAt DateTime?
+  name String
+  active Boolean @default(true)
+  demo Boolean @default(true)
+  tests PanelTest[]
+}
+model PanelVersion {
+  id String @id @default(uuid())
+  panelId String
+  panel PanelDefinition @relation(fields:[panelId],references:[id])
+  version Int
+  snapshot Json
+  createdAt DateTime @default(now())
+  @@unique([panelId,version])
+}
+model PanelTest {
+  panelId String
+  testId String
+  panel PanelDefinition @relation(fields:[panelId],references:[id])
+  test TestDefinition @relation(fields:[testId],references:[id])
+  @@id([panelId,testId])
+  @@index([testId])
+}
+model TestResult {
+  revision Int @default(0)
+  reviewState String @default("unreviewed")
+  reviewedRevision Int?
+  verifiedById String?
+  verifiedByName String?
+  verifiedAt DateTime?
+  reviews ResultReview[]
+  id String @id @default(uuid())
+  recordId String
+  record ExaminationRecord @relation(fields:[recordId],references:[id])
+  testId String
+  test TestDefinition @relation(fields:[testId],references:[id])
+  snapshot Json
+  values Json
+  source String @default("internal")
+  performerId String
+  performer Organization @relation(fields:[performerId],references:[id])
+  externalReportNumber String?
+  externalReportedAt DateTime?
+  responsible String?
+  updatedAt DateTime @updatedAt
+  specimenLinks ResultSpecimen[]
+  notifications CriticalResultNotification[]
+  attachments Attachment[] @relation("ResultAttachments")
+  notes ClinicalNote[] @relation("ResultNotes")
+  @@unique([recordId,testId])
+  @@index([performerId])
+}
+model ResultReview {
+  id String @id @default(uuid())
+  resultId String
+  result TestResult @relation(fields:[resultId],references:[id])
+  resultRevision Int
+  outcome String
+  comment String?
+  authorId String
+  authorName String
+  createdAt DateTime @default(now())
+  @@index([resultId,createdAt])
+}
+model Specimen {
+  id String @id @default(uuid())
+  barcode String @unique @default(dbgenerated("('SP-'::text || (nextval('specimen_barcode_seq'::regclass))::text)"))
+  recordId String
+  record ExaminationRecord @relation(fields:[recordId],references:[id])
+  label String @unique
+  type String
+  site String?
+  collectedAt DateTime
+  receivedAt DateTime?
+  collector String
+  condition String
+  rejected Boolean @default(false)
+  rejectionReason String?
+  links ResultSpecimen[]
+  @@index([recordId])
+}
+model ResultSpecimen {
+  resultId String
+  specimenId String
+  result TestResult @relation(fields:[resultId],references:[id])
+  specimen Specimen @relation(fields:[specimenId],references:[id])
+  @@id([resultId,specimenId])
+  @@index([specimenId])
+}
+model ClinicalNote {
+  resultId String?
+  result TestResult? @relation("ResultNotes",fields:[resultId],references:[id],onDelete:Restrict)
+  id String @id @default(uuid())
+  recordId String
+  record ExaminationRecord @relation(fields:[recordId],references:[id])
+  kind String
+  text String
+  authorId String
+  authorName String
+  profession String
+  source String
+  writtenAt DateTime @default(now())
+  @@index([recordId])
+  @@index([resultId])
+}
+model ReportVersion {
+  id String @id @default(uuid())
+  recordId String
+  record ExaminationRecord @relation(fields:[recordId],references:[id])
+  version Int
+  snapshot Json
+  reason String?
+  authorId String
+  authorName String
+  finalizedAt DateTime @default(now())
+  @@unique([recordId,version])
+}
+model Attachment {
+  id String @id @default(uuid())
+  recordId String
+  record ExaminationRecord @relation(fields:[recordId],references:[id])
+  resultId String?
+  result TestResult? @relation("ResultAttachments",fields:[resultId],references:[id],onDelete:Restrict)
+  storageKey String @unique
+  originalName String
+  mime String
+  size Int
+  sha256 String
+  purpose String
+  uploaderId String
+  createdAt DateTime @default(now())
+  @@index([recordId])
+  @@index([resultId])
+}
+model CriticalRule {
+  id String @id @default(uuid())
+  testId String
+  parameterKey String
+  low Float?
+  high Float?
+  unit String
+  method String
+  context String
+  organizationId String
+  approvedBy String?
+  approvedAt DateTime?
+  active Boolean @default(false)
+  createdAt DateTime @default(now())
+  @@index([organizationId,testId])
+}
+model AiGuideline {
+  id String @id @default(uuid())
+  organizationId String
+  organization Organization @relation(fields:[organizationId],references:[id])
+  code String
+  title String
+  version Int @default(1)
+  reference String
+  content String
+  categoryIds String[]
+  status String @default("draft")
+  revision Int @default(0)
+  createdBy String
+  approvedBy String?
+  approvedAt DateTime?
+  createdAt DateTime @default(now())
+  @@unique([organizationId,code,version])
+  @@index([organizationId,status])
+}
+model CriticalResultNotification {
+  id String @id @default(uuid())
+  resultId String
+  result TestResult @relation(fields:[resultId],references:[id])
+  ruleId String
+  parameterKey String
+  recipient String?
+  communicationMethod String?
+  notifiedAt DateTime?
+  staffId String?
+  acknowledgedAt DateTime?
+  confirmation String?
+  createdAt DateTime @default(now())
+  @@unique([resultId,ruleId])
+}
+model AuditEvent {
+  id String @id @default(uuid())
+  userId String?
+  organizationId String?
+  action String
+  resourceId String?
+  details Json?
+  createdAt DateTime @default(now())
+  @@index([organizationId,createdAt])
+}

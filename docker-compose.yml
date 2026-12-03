@@ -1,0 +1,128 @@
+{
+  "services": {
+    "db": {
+      "image": "postgres:17.6-alpine",
+      "environment": {
+        "POSTGRES_USER": "mandiri",
+        "POSTGRES_PASSWORD": "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}",
+        "POSTGRES_DB": "mandiri"
+      },
+      "ports": [
+        "127.0.0.1:5432:5432"
+      ],
+      "volumes": [
+        "database:/var/lib/postgresql/data"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "pg_isready -U mandiri -d mandiri"
+        ],
+        "interval": "3s",
+        "timeout": "3s",
+        "retries": 20
+      },
+      "restart": "unless-stopped"
+    },
+    "api": {
+      "build": ".",
+      "environment": {
+        "NODE_ENV": "${NODE_ENV:-development}",
+        "DATABASE_URL": "postgresql://mandiri:${POSTGRES_PASSWORD}@db:5432/mandiri",
+        "APP_ORIGIN": "${DOCKER_APP_ORIGIN:-http://localhost:8080}",
+        "PRIVATE_STORAGE": "/app/private/attachments",
+        "PORT": "3000",
+        "CLAMAV_HOST": "scanner",
+        "OPERATIONS_DIR": "/app/private/ops",
+        "FACILITY_TIMEZONE": "${FACILITY_TIMEZONE:-Asia/Jakarta}"
+      },
+      "volumes": [
+        "attachments:/app/private/attachments",
+        "./private/ops:/app/private/ops"
+      ],
+      "depends_on": {
+        "db": {
+          "condition": "service_healthy"
+        },
+        "scanner": {
+          "condition": "service_healthy"
+        }
+      },
+      "ports": [
+        "127.0.0.1:3000:3000"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+        ],
+        "interval": "10s",
+        "timeout": "4s",
+        "retries": 5
+      },
+      "restart": "unless-stopped"
+    },
+    "web": {
+      "build": {
+        "context": ".",
+        "dockerfile": "apps/web/Dockerfile"
+      },
+      "ports": [
+        "127.0.0.1:8080:80"
+      ],
+      "depends_on": [
+        "api"
+      ],
+      "restart": "unless-stopped"
+    },
+    "scanner": {
+      "image": "clamav/clamav@sha256:ebec5bc138401b36ae987caa1a3fa3c3b2a21ed3d51f0bfa5852825e663e67b0",
+      "volumes": [
+        "scanner_database:/var/lib/clamav"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "clamdscan",
+          "--ping",
+          "1"
+        ],
+        "interval": "10s",
+        "timeout": "5s",
+        "retries": 30,
+        "start_period": "60s"
+      },
+      "restart": "unless-stopped",
+      "ports": [
+        "127.0.0.1:3310:3310"
+      ]
+    },
+    "gateway": {
+      "image": "caddy@sha256:d8542f48d34a9cf4e4c11a478865229840e87e4c96ea3f439101f31a5d35f75f",
+      "profiles": [
+        "https"
+      ],
+      "ports": [
+        "127.0.0.1:8443:443"
+      ],
+      "volumes": [
+        "./deploy/Caddyfile:/etc/caddy/Caddyfile:ro",
+        "caddy_data:/data",
+        "caddy_config:/config"
+      ],
+      "depends_on": [
+        "web"
+      ],
+      "restart": "unless-stopped"
+    }
+  },
+  "volumes": {
+    "database": {},
+    "attachments": {},
+    "scanner_database": {},
+    "caddy_data": {},
+    "caddy_config": {}
+  }
+}

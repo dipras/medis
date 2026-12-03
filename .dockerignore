@@ -1,0 +1,11 @@
+node_modules
+**/dist
+.git
+.env*
+private
+artifacts
+test-results
+
+playwright-report
+.build-cache/ai-download
+.build-cache/ollama-native

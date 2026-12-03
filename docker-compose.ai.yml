@@ -1,0 +1,5 @@
+services:
+  api:
+    environment:
+      AI_OLLAMA_URL: http://host.docker.internal:11434
+      AI_MODEL: ${MEDIS_AI_MODEL:-qwen3:1.7b}

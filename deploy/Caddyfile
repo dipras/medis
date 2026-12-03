@@ -1,0 +1,8 @@
+{
+  skip_install_trust
+  auto_https disable_redirects
+}
+https://localhost {
+  tls internal
+  reverse_proxy web:80
+}
