@@ -71,6 +71,15 @@ export function useData(path: string | null, body?: any, live = false) {
     };
   }, [path, live]);
   useEffect(() => {
+    if (!path) return;
+    const refresh = () => {
+      setBackground(true);
+      setTick((t) => t + 1);
+    };
+    window.addEventListener("medis-conflict", refresh);
+    return () => window.removeEventListener("medis-conflict", refresh);
+  }, [path]);
+  useEffect(() => {
     if (!path) {
       setLoading(false);
       return;

@@ -34,7 +34,7 @@ import type { ExaminationSelection } from "./examinations";
 import { RecordDetail } from "./RecordDetail";
 import { MasterPage } from "./Master";
 import { SettingsPage } from "./Settings";
-import { initialWorkspace, submodules } from "./submodules";
+import { initialWorkspace, submodules, workspaceHash } from "./submodules";
 import { WorklistPage } from "./Worklists";
 import { CategoryModule } from "./CategoryModule";
 import { ExaminationModules } from "./ExaminationModules";
@@ -122,7 +122,7 @@ export function App() {
       !window.confirm("Perubahan belum disimpan. Tinggalkan halaman?")
     )
       return;
-    setRoute({
+    const next = {
       page,
       id,
       ...extra,
@@ -138,15 +138,33 @@ export function App() {
                   },
           }
         : {}),
-    });
-    if (page !== "detail")
-      window.history.replaceState(
-        null,
-        "",
-        "#/" + page + (extra.submodule ? "/" + extra.submodule : ""),
-      );
+    };
+    setRoute(next);
+    const hash = workspaceHash(next);
+    if (hash !== window.location.hash)
+      window.history.pushState({ origin: next.origin }, "", hash);
     setMobile(false);
   };
+  useEffect(() => {
+    const restore = () => {
+      if (
+        document.querySelector('[data-dirty="true"]') &&
+        !window.confirm("Perubahan belum disimpan. Tinggalkan halaman?")
+      ) {
+        window.history.pushState(null, "", workspaceHash(route));
+        return;
+      }
+      setCreating(false);
+      setSearchMenu(false);
+      setMobile(false);
+      setRoute({
+        ...initialWorkspace(),
+        origin: window.history.state?.origin,
+      });
+    };
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, [route]);
   useEffect(() => {
     if (
       session &&
@@ -162,6 +180,12 @@ export function App() {
       if (success) setNotice({ message: success });
       return result;
     } catch (e: any) {
+      if (e.status === 409) {
+        window.dispatchEvent(new Event("medis-conflict"));
+        if (/bersamaan|telah diubah|^Data berubah$/i.test(e.message))
+          e.message =
+            "Data diubah pengguna lain. Data terbaru sudah dimuat; periksa lalu simpan lagi.";
+      }
       setNotice({ message: e.message, error: true });
       if (e.status === 401) setSession(null);
       throw e;
@@ -176,7 +200,7 @@ export function App() {
         onLogin={(s) => {
           setCsrf(s.csrf);
           setSession(s);
-          setRoute({ page: "summary" });
+          setRoute(initialWorkspace());
         }}
       />
     );

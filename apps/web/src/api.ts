@@ -42,8 +42,14 @@ export const send = (path: string, body: unknown, method = "POST") =>
 export async function download(path: string, filename: string) {
   const response = await fetch("/api" + path, { credentials: "include" });
   if (!response.ok) {
-    const d = await response.json();
-    throw new Error(d.message);
+    const data = await response
+      .json()
+      .catch(() => ({ message: "Koneksi bermasalah" }));
+    throw new ApiError(
+      response.status,
+      data.message ?? "Unduhan gagal",
+      data.retryAfterSeconds,
+    );
   }
   const url = URL.createObjectURL(await response.blob());
   const link = document.createElement("a");

@@ -127,8 +127,18 @@ export function submodules(
       : []),
   ];
 }
-export function initialWorkspace() {
+export function workspaceHash(route: {
+  page: string;
+  id?: string;
+  submodule?: string;
+}) {
+  if (route.page === "detail" && route.id) return "#/detail/" + route.id;
+  return "#/" + route.page + (route.submodule ? "/" + route.submodule : "");
+}
+export function initialWorkspace(): Record<string, any> {
   const [page, section] = window.location.hash.replace(/^#\/?/, "").split("/");
+  if (page === "detail" && section && /^[0-9a-f-]{36}$/i.test(section))
+    return { page: "detail", id: section };
   if (!sections[page]) return { page: "summary" };
   return {
     page,
