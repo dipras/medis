@@ -96,7 +96,7 @@ export function SettingsPage({
             users.loading ? (
               <Loading />
             ) : users.error ? (
-              <ErrorState message={users.error} />
+              <ErrorState message={users.error} retry={users.reload} />
             ) : (
               <div className="table-scroll">
                 <table>

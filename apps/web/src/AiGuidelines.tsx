@@ -130,7 +130,15 @@ export function AiGuidelines() {
                         <button
                           disabled={busy}
                           onClick={() =>
-                            setEditing({ ...d, version: d.version + 1 })
+                            setEditing({
+                              ...d,
+                              version:
+                                Math.max(
+                                  ...(state.data as Guideline[])
+                                    .filter((g) => g.code === d.code)
+                                    .map((g) => g.version),
+                                ) + 1,
+                            })
                           }
                         >
                           Buat versi baru
@@ -248,7 +256,11 @@ function GuidelineForm({
 }) {
   const { act, busy } = useApp();
   const [dirty, setDirty] = useState(false),
-    [categoryIds, setCategoryIds] = useState(item.categoryIds ?? []);
+    [categoryIds, setCategoryIds] = useState(
+      (item.categoryIds ?? []).filter((id) =>
+        categories.some((c) => c.id === id),
+      ),
+    );
   useUnsaved(dirty);
   return (
     <form

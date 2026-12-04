@@ -45,7 +45,7 @@ export function MasterPage({
       : "catalog.write",
   );
   const [q, setQ] = useState("");
-  const [page, setPage] = useState(1);
+  const [requestedPage, setPage] = useState(1);
   const [editing, setEditing] = useState<any>(null);
   const [deleting, setDeleting] = useState<any>(null);
   const tabs = [
@@ -65,6 +65,10 @@ export function MasterPage({
       (!categoryId || tab !== "tests" || x.categoryId === categoryId) &&
       (x.name.toLowerCase().includes(q.toLowerCase()) ||
         x.code?.toLowerCase().includes(q.toLowerCase())),
+  );
+  const page = Math.min(
+    requestedPage,
+    Math.max(1, Math.ceil(entries.length / 15)),
   );
   return (
     <>
@@ -344,13 +348,13 @@ function MasterForm({
             if (item.id) body.version = item.version;
           }
           if (kind === "templates") {
-            body.fields = parameters;
+            body.fields = cleanParameters(parameters);
             if (item.id) body.version = item.version;
           }
           if (kind === "tests") {
             if (item.id) body.version = item.version;
             body.categoryId = category;
-            body.parameters = parameters;
+            body.parameters = cleanParameters(parameters);
             body.allowedSpecimens =
               catalog.categories.find((c: any) => c.id === category)?.group ===
               "laboratory"
@@ -585,6 +589,17 @@ function MasterForm({
     </Modal>
   );
 }
+const cleanParameters = (list: any[]) =>
+  list.map((p) =>
+    p.choices
+      ? {
+          ...p,
+          choices: p.choices
+            .map((c: string) => c.trim())
+            .filter((c: string) => c !== ""),
+        }
+      : p,
+  );
 function ParameterDesigner({
   parameters,
   change,
@@ -646,7 +661,7 @@ function ParameterDesigner({
                 value={(p.choices ?? []).join("\n")}
                 onChange={(e) =>
                   update(i, {
-                    choices: e.target.value.split("\n").filter(Boolean),
+                    choices: e.target.value.split("\n"),
                   })
                 }
               />

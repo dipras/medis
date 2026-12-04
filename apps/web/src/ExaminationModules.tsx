@@ -21,7 +21,7 @@ export function ExaminationModules() {
   const [module, setModule] = useState<ExaminationModule | null>(null);
   const [category, setCategory] = useState("");
   const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+  const [requestedPage, setPage] = useState(1);
   const [deleting, setDeleting] = useState<{
     kind: MasterKind;
     item: any;
@@ -38,6 +38,10 @@ export function ExaminationModules() {
       (test.name + " " + test.code)
         .toLowerCase()
         .includes(search.toLowerCase()),
+  );
+  const page = Math.min(
+    requestedPage,
+    Math.max(1, Math.ceil(tests.length / 8)),
   );
   const selectedModule = examinationModules.find((item) => item.key === module);
   const icons = {

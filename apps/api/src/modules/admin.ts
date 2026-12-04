@@ -296,7 +296,12 @@ export class AdminController {
     });
     const { password, ...data } = v;
     return this.db.$transaction(async (tx) => {
-      await tx.session.deleteMany({ where: { userId } });
+      await tx.session.deleteMany({
+        where: {
+          userId,
+          ...(userId === r.actor.id ? { id: { not: r.sessionId } } : {}),
+        },
+      });
       return tx.user.update({
         where: { id: userId },
         data: {
