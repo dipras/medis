@@ -68,7 +68,7 @@ export function DoctorAssignment({
             </select>
           </Field>
           <Field label="Alasan pemilihan atau perubahan penilai">
-            <textarea name="reason" required maxLength={20000} />
+            <input name="reason" required maxLength={200} />
           </Field>
           {error && <ErrorState message={error} />}
           <div className="form-footer">

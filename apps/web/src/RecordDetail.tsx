@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   ArrowLeft,
   Check,
@@ -51,18 +51,28 @@ export function RecordDetail({
   const report = useData(
     chosen ? "/records/" + recordId + "/reports/" + chosen : null,
   );
+  const scrolled = useRef(false);
   useEffect(() => {
-    if (section && !state.loading && !report.loading && !catalog.loading)
+    if (
+      section &&
+      !scrolled.current &&
+      !state.loading &&
+      !report.loading &&
+      !catalog.loading
+    ) {
+      scrolled.current = true;
       document
         .getElementById("record-" + section)
         ?.scrollIntoView({ block: "start" });
+    }
   }, [section, state.loading, report.loading, catalog.loading]);
-  if (state.loading || catalog.loading) return <Loading />;
+  if ((state.loading && !state.data) || (catalog.loading && !catalog.data))
+    return <Loading />;
   if (state.error)
     return <ErrorState message={state.error} retry={state.reload} />;
   if (catalog.error)
     return <ErrorState message={catalog.error} retry={catalog.reload} />;
-  if (chosen && report.loading) return <Loading />;
+  if (chosen && !report.data && report.loading) return <Loading />;
   if (chosen && report.error)
     return <ErrorState message={report.error} retry={report.reload} />;
   const r = chosen ? report.data.snapshot : live;
@@ -1145,6 +1155,9 @@ function ReferralForm({
 }) {
   const { act, busy } = useApp();
   const [type, setType] = useState(record.referral.type);
+  const [sender, setSender] = useState(
+    record.referral.senderOrganizationId ?? "",
+  );
   const [dirty, setDirty] = useState(false);
   useUnsaved(dirty);
   return (
@@ -1164,8 +1177,10 @@ function ReferralForm({
           "reason",
           "complaint",
           "diagnosis",
-        ])
-          if (f.get(k)) referral[k] = f.get(k);
+        ]) {
+          const value = String(f.get(k) ?? "").trim();
+          if (value) referral[k] = value;
+        }
         act(
           () =>
             send(
@@ -1199,7 +1214,8 @@ function ReferralForm({
             <select
               name="senderOrganizationId"
               required={type === "external"}
-              defaultValue={record.referral.senderOrganizationId}
+              value={sender}
+              onChange={(e) => setSender(e.target.value)}
             >
               <option value="">Pilih fasilitas</option>
               {catalog.organizations.map((o: any) => (
@@ -1210,24 +1226,40 @@ function ReferralForm({
             </select>
           </Field>
           <Field label="Poli / unit">
-            <input name="unit" defaultValue={record.referral.unit} />
+            <input
+              name="unit"
+              maxLength={200}
+              defaultValue={record.referral.unit}
+            />
           </Field>
           <Field label="Dokter pengirim">
             <select
               name="practitionerId"
-              defaultValue={record.referral.practitionerId}
+              key={sender}
+              defaultValue={
+                catalog.practitioners.some(
+                  (p: any) =>
+                    p.id === record.referral.practitionerId &&
+                    (!sender || p.organizationId === sender),
+                )
+                  ? record.referral.practitionerId
+                  : ""
+              }
             >
               <option value="">Belum tersedia</option>
-              {catalog.practitioners.map((p: any) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
+              {catalog.practitioners
+                .filter((p: any) => !sender || p.organizationId === sender)
+                .map((p: any) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
             </select>
           </Field>
           <Field label="Nomor surat">
             <input
               name="letterNumber"
+              maxLength={200}
               defaultValue={record.referral.letterNumber}
             />
           </Field>

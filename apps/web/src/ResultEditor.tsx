@@ -675,16 +675,16 @@ function CriticalNotification({
             }}
           >
             <Field label="Penerima">
-              <input name="recipient" required />
+              <input name="recipient" required maxLength={200} />
             </Field>
             <Field label="Metode komunikasi">
-              <input name="communicationMethod" required />
+              <input name="communicationMethod" required maxLength={200} />
             </Field>
             <Field label="Waktu pemberitahuan">
               <input name="notifiedAt" type="datetime-local" required />
             </Field>
             <Field label="Konfirmasi penerima">
-              <textarea name="confirmation" required />
+              <textarea name="confirmation" required maxLength={200} />
             </Field>
             <div className="form-footer">
               <button className="primary" disabled={busy}>
