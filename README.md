@@ -111,6 +111,31 @@ Compose menjalankan ClamAV resmi lokal dengan database signature dalam volume. P
 
 Gateway Caddy menyediakan https://localhost:8443 dengan CA lokal yang dipersistenkan dalam volume. Profil: docker compose -f docker-compose.yml -f docker-compose.https.yml --profile https up -d --no-build --wait. Profil mengaktifkan cookie Secure, origin HTTPS dan mematikan Swagger. Sertifikat publik: private/medis-local-root.crt; kepercayaan CA pada Windows harus diberikan pengguna secara eksplisit. Konfigurasi tidak melewati validasi sertifikat Chrome. [HTTPS lokal Caddy](https://caddyserver.com/docs/automatic-https#local-https). Akses LAN belum dibuka tanpa pilihan alamat/jaringan pengguna.
 
+## Temuan dan perbaikan frontend
+
+Hasil pemeriksaan frontend Desember 2026. Typecheck, lint dan build sudah lulus sebelumnya, sehingga temuan berupa bug logika saat aplikasi dipakai dan ketidaksesuaian batasan antara frontend dan validasi backend.
+
+| No | Temuan | Dampak | Perbaikan | Berkas |
+| --- | --- | --- | --- | --- |
+| 1 | Menyimpan satu hasil tes memuat ulang seluruh halaman detail | Isian tes lain yang belum disimpan hilang tanpa peringatan; halaman melompat ke atas | Data lama tetap ditampilkan selama memuat ulang sehingga editor lain tidak di-unmount; gulir ke bagian hanya sekali | `RecordDetail.tsx` |
+| 2 | Navigasi memakai `replaceState` tanpa penanganan `popstate`; detail tidak punya alamat | Tombol Back/Forward browser keluar dari aplikasi; refresh di detail kembali ke ringkasan | Navigasi memakai `pushState`, ada penanganan `popstate`, detail memakai alamat `#/detail/<id>`, alamat dipertahankan setelah login | `App.tsx`, `submodules.ts` |
+| 3 | Konflik revisi (409) tidak memuat revisi terbaru | Setiap percobaan simpan berikutnya gagal sampai halaman di-refresh | Respons 409 memicu muat ulang data di latar belakang tanpa membuang isian formulir, disertai pesan yang jelas | `App.tsx`, `ui.tsx` |
+| 4 | Pilihan parameter kualitatif langsung difilter saat mengetik | Enter menghapus baris baru; pilihan kedua tidak dapat diketik | Teks disimpan apa adanya, dirapikan saat dikirim | `Master.tsx` |
+| 5 | Aturan hasil kritis mewajibkan satuan/metode tidak kosong | Parameter tanpa satuan (mis. INR) selalu ditolak "Input tidak valid" | Skema backend menerima satuan/metode kosong | `catalog.ts` |
+| 6 | Mengedit akun sendiri mencabut semua sesi, termasuk sesi aktif | Administrator tiba-tiba keluar tanpa pemberitahuan dan semua permintaan gagal | Sesi yang sedang dipakai dipertahankan | `admin.ts` |
+| 7 | Kolom opsional pasien yang dikosongkan tidak dikirim | Nomor identitas/kontak/wali/alamat lama tetap tersimpan walau "berhasil" | Kolom kosong disimpan sebagai `null` | `patients.ts` |
+| 8 | Batas tanggal lahir memakai tanggal UTC | Bayi lahir hari ini tidak dapat didaftarkan pukul 00:00–06:59 WIB | Frontend memakai tanggal lokal, backend memakai FACILITY_TIMEZONE | `Patients.tsx`, `validation.ts` |
+| 9 | "Buat versi baru" pedoman AI menyalin kategori yang sudah dihapus dan memakai versi baris + 1 | Simpan ditolak "Kategori pedoman tidak ditemukan" atau "Kode atau nomor telah digunakan" | Kategori yang tidak ada dibuang; versi = versi tertinggi kode tersebut + 1 | `AiGuidelines.tsx` |
+| 10 | `download()` selalu membaca error sebagai JSON | Error proxy tampil "Unexpected token '<'"; sesi kedaluwarsa tidak mengarahkan ke login | Penanganan error sama dengan `api()` memakai `ApiError` | `api.ts` |
+| 11 | Halaman paginasi tidak disesuaikan setelah item dihapus | Daftar kosong dengan "Halaman 3 dari 2" | Nomor halaman dibatasi ke jumlah halaman yang ada | `Master.tsx`, `ExaminationModules.tsx` |
+| 12 | Isian wajib berisi spasi saja lolos validasi HTML | Server menolak dengan "Input tidak valid" tanpa menyebut kolom | Penjaga formulir global menandai kolom tersebut sebelum dikirim | `form-guard.ts`, `main.tsx` |
+| 13 | Batas panjang input tidak sama dengan backend (200 karakter) | Teks panjang gagal dengan pesan umum | `maxLength` disesuaikan pada pencarian, alasan penilai, konfirmasi hasil kritis dan rujukan | `Records.tsx`, `Worklists.tsx`, `Patients.tsx`, `DoctorAssignment.tsx`, `ResultEditor.tsx`, `RecordDetail.tsx` |
+| 14 | Daftar dokter pengirim pada form rujukan tidak difilter per fasilitas | Pasangan dokter–fasilitas yang berbeda ditolak server | Daftar dokter mengikuti fasilitas pengirim yang dipilih | `RecordDetail.tsx` |
+| 15 | Riwayat pasien menampilkan "Datang sendiri" untuk rujukan tanpa unit | Informasi rujukan menyesatkan | Label mengikuti jenis rujukan | `Patients.tsx` |
+| 16 | Daftar pengguna yang gagal dimuat tidak punya tombol coba lagi | Pengguna harus memuat ulang halaman | Tombol "Coba lagi" ditambahkan | `Settings.tsx` |
+
+Batasan yang masih berlaku: bila pengguna lain mengubah tes yang sama, editor tes tersebut memuat data terbaru dan isiannya diganti; formulir master yang sudah terbuka perlu ditutup dan dibuka ulang setelah konflik; isian spasi pada kolom opsional masih dapat ditolak server.
+
 ## Struktur dan API
 
 - apps/api/src/common: database, sesi/otorisasi, validasi, OpenAPI.
