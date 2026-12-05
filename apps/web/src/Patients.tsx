@@ -65,6 +65,7 @@ export function PatientsPage({
           <Search size={18} />
           <input
             aria-label="Cari pasien"
+            maxLength={200}
             placeholder="Cari nama, nomor rekam medis, atau identitas…"
             value={q}
             onChange={(e) => {
@@ -260,7 +261,7 @@ function PatientForm({
               name="birthDate"
               type="date"
               required
-              max={new Date().toISOString().slice(0, 10)}
+              max={localToday()}
               defaultValue={patient?.birthDate?.slice(0, 10)}
             />
           </Field>
@@ -489,7 +490,12 @@ function PatientHistory({ patientId }: { patientId: string }) {
                       </p>
                       <small>
                         {fmt(r.examinedAt)} ·{" "}
-                        {r.referral.unit ?? "Datang sendiri"}
+                        {r.referral.type === "self"
+                          ? "Datang sendiri"
+                          : (r.referral.unit ??
+                            (r.referral.type === "external"
+                              ? "Rujukan eksternal"
+                              : "Rujukan internal"))}
                       </small>
                     </div>
                     <button onClick={() => go("detail", r.id)}>
@@ -607,4 +613,12 @@ function Trend({ series: s }: { series: any }) {
       </details>
     </section>
   );
+}
+function localToday() {
+  const d = new Date();
+  return [
+    d.getFullYear(),
+    String(d.getMonth() + 1).padStart(2, "0"),
+    String(d.getDate()).padStart(2, "0"),
+  ].join("-");
 }

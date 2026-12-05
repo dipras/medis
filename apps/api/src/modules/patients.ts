@@ -127,6 +127,10 @@ export class PatientsService {
           where: { id: pid, organizationId: a.organizationId, revision },
           data: {
             ...data,
+            identity: data.identity || null,
+            address: data.address ?? null,
+            contact: data.contact || null,
+            guardian: data.guardian ?? null,
             birthDate: new Date(data.birthDate),
             revision: { increment: 1 },
           },

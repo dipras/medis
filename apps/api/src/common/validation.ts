@@ -31,12 +31,14 @@ export const paging = z.object({
 export const patientSchema = z.strictObject({
   name: text,
   identity: z.string().max(50).optional(),
-  birthDate: z.iso
-    .date()
-    .refine(
-      (v) => v <= new Date().toISOString().slice(0, 10),
-      "Tanggal lahir di masa depan",
-    ),
+  birthDate: z.iso.date().refine(
+    (v) =>
+      v <=
+      new Date().toLocaleDateString("en-CA", {
+        timeZone: process.env.FACILITY_TIMEZONE ?? "Asia/Jakarta",
+      }),
+    "Tanggal lahir di masa depan",
+  ),
   sex: z.enum(["male", "female", "other", "unknown"]),
   address: narrative.optional(),
   contact: z.string().max(100).optional(),

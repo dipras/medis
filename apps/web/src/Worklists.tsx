@@ -89,6 +89,7 @@ export function WorklistPage({
           <Search size={18} />
           <input
             aria-label="Cari daftar kerja"
+            maxLength={200}
             placeholder="Nomor pemeriksaan, RM, atau nama pasien…"
             value={filters.q}
             onChange={(e) => change("q", e.target.value)}

@@ -197,6 +197,7 @@ export function RecordsPage({
           <Search size={18} />
           <input
             aria-label="Cari pemeriksaan"
+            maxLength={200}
             placeholder="Cari nomor pemeriksaan, nomor RM, atau nama…"
             value={filters.q}
             onChange={(e) =>
